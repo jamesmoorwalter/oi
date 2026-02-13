@@ -1,0 +1,70 @@
+package config
+
+import (
+	"encoding/json"
+	"os"
+	"path/filepath"
+)
+
+type Config struct {
+	DefaultCheckpoint string   `json:"defaultCheckpoint"`
+	StackDepth        int      `json:"stackDepth"`
+	TimeWindowMinutes int      `json:"timeWindowMinutes"`
+	LearningEnabled   bool     `json:"learningEnabled"`
+	CreateMissingDirs bool     `json:"createMissingDirs"`
+	AutoLS            bool     `json:"autoLS"`
+	BackJumpMode      string   `json:"backJumpMode"` // "stack", "toggle", "off"
+	Interactive       bool     `json:"interactive"`
+	SearchPaths       []string `json:"searchPaths"`
+}
+
+func NewDefaultConfig() *Config {
+	home, _ := os.UserHomeDir()
+	return &Config{
+		DefaultCheckpoint: "",
+		StackDepth:        50,
+		TimeWindowMinutes: 2,
+		LearningEnabled:   true,
+		CreateMissingDirs: false,
+		AutoLS:            true,
+		BackJumpMode:      "stack",
+		Interactive:       false,
+		SearchPaths:       []string{filepath.Join(home, "Developer")}, // sensible default
+	}
+}
+
+func GetConfigPath() string {
+	home, _ := os.UserHomeDir()
+	return filepath.Join(home, ".config", "oi", "config.json")
+}
+
+func Load() (*Config, error) {
+	path := GetConfigPath()
+	data, err := os.ReadFile(path)
+	if err != nil {
+		if os.IsNotExist(err) {
+			return NewDefaultConfig(), nil
+		}
+		return nil, err
+	}
+
+	cfg := NewDefaultConfig()
+	if err := json.Unmarshal(data, cfg); err != nil {
+		return nil, err
+	}
+	return cfg, nil
+}
+
+func (c *Config) Save() error {
+	path := GetConfigPath()
+	if err := os.MkdirAll(filepath.Dir(path), 0755); err != nil {
+		return err
+	}
+
+	data, err := json.MarshalIndent(c, "", "  ")
+	if err != nil {
+		return err
+	}
+
+	return os.WriteFile(path, data, 0644)
+}
