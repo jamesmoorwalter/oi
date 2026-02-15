@@ -43,7 +43,3 @@ Add the following to your shell config:
 - `oi memory`: Manage the ranking engine's memory.
 - `oi why <query>`: Explain the current ranking logic for a query.
 - `oi config`: Open the interactive settings menu.
-
----
-
-Navigation as gelerntes Verhalten, nicht als Tipparbeit. 🚀🏁
