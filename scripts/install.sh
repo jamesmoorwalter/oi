@@ -2,7 +2,8 @@
 set -e
 
 # 1. Install via Go
-go install .
+VERSION="v1"
+go install -ldflags "-X main.Version=$VERSION" .
 
 # 2. Find absolute path
 OI_PATH=$(which oi 2>/dev/null || echo "$HOME/go/bin/oi")
@@ -12,19 +13,13 @@ if [ ! -f "$OI_PATH" ]; then
     exit 1
 fi
 
-# 3. Update .zshrc
-# Remove existing lines to avoid duplicates or broken paths
-if [ -f ~/.zshrc ]; then
-    sed -i '' '/oi init/d' ~/.zshrc
-    echo "eval \"\$($OI_PATH init zsh)\"" >> ~/.zshrc
-    echo "Successfully updated ~/.zshrc with absolute path: $OI_PATH"
-else
-    echo "Warning: ~/.zshrc not found. Please manually add: eval \"\$($OI_PATH init zsh)\""
-fi
+# 3. Path instructions
+OI_PATH=$(which oi 2>/dev/null || echo "$HOME/go/bin/oi")
 
 echo "--------------------------------------------------------"
-echo "DONE! 'oi' is installed."
-echo "CRITICAL: Run 'source ~/.zshrc' in your current terminal."
+echo "DONE! 'oi' is installed at $OI_PATH"
+echo "To use 'oi' as a cd-replacement, add this to your shell config:"
+echo "eval \"\$($OI_PATH init zsh)\"  # or bash/fish/pwsh"
 echo "--------------------------------------------------------"
 
 # Launch config menu at the end

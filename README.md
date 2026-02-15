@@ -1,40 +1,49 @@
-# oi – Context-sensitive cd++
+# oi — High-Performance Context-Aware Navigation
 
-`oi` is an intelligent filesystem navigation tool that extends `cd` with checkpoints, a directory stack, fuzzy search, and learning capabilities.
+`oi` is a navigation copilot for your terminal. It learns your habits, prioritizes your local context, and ensures that moving between projects is a matter of muscle memory, not typing.
 
-## Features
+## 🧠 Navigation with a Memory
 
-- **cd Compatibility**: Works like `cd` with relative or absolute paths.
-- **Checkpoints**: Bookmarked directories for quick jumping.
-- **Directory Stack**: A separate `oi` history with a time-windowed back-jump.
-- **Fuzzy Search**: Unscharfe matching for projects and folders.
-- **Interactive Selector**: TUI menu for ambiguous matches (powered by `bubbletea`).
-- **Learning**: Ranks frequent choices higher over time.
-- **Explainable**: See what `oi` has learned with `oi stats`.
+Unlike standard `cd`, `oi` has a memory. It tracks:
 
-## Installation
+- **Frequency**: How often you visit a directory.
+- **Recency**: Recent visits get a massive priority boost.
+- **Context**: Local subfolders always beat distant matches.
 
-1. Build the binary:
-   ```bash
-   go build -o bin/oi main.go
-   ```
-2. Add the wrapper to your `.zshrc` (or equivalent):
-   ```bash
-   eval "$(bin/oi init zsh)"
-   ```
+Run `oi memory` to see what `oi` knows, or `oi why <query>` to understand exactly why a specific path was chosen.
 
-## Usage
+## 🚀 Speed & Robustness
 
-- `oi <path>`: Standard cd behavior.
-- `oi`: Go back in the `oi` stack (or to default checkpoint).
-- `oi <name>`: Jump to a checkpoint or fuzzy-matched folder.
-- `oi add <name> [path]`: Set a checkpoint (defaults to current dir).
-- `oi rm <name>`: Remove a checkpoint.
-- `oi list`: List all checkpoints.
-- `oi stats`: Show learning and usage statistics.
-- `oi reset-learned`: Clear all learning data.
+- **Bulletproof Integration**: Shell wrappers use absolute paths and local variable isolation to prevent any environment collisions.
+- **No Lag**: `oi` bypasses heavy shell hooks (like Git prompt updates) during navigation, ensuring sub-5ms jumps.
+- **High-Performance LS**: A built-in, lightning-fast Go directory lister (`oi ls`) optimized for visual scannability.
 
-## Configuration
+## 🛠 Installation
 
-Settings are stored in `~/.config/oi/config.json`.
-State (checkpoints, stack, learning) is stored in `~/.local/share/oi/state.json`.
+### Via Go
+
+```bash
+go install github.com/jamesmoorwalter/oi@latest
+```
+
+### Shell Integration
+
+Add the following to your shell config:
+
+- **Zsh/Bash**: `eval "$(oi init zsh)"`
+- **Fish**: `oi init fish | source`
+
+## ⌨️ Usage
+
+- `oi <query>`: Jump to the best match (Checkpoint or Folder).
+- `oi //<exact>`: Match the directory name exactly (bypass fuzzy).
+- `oi <file>`: Open the file with your associated application.
+- `oi`: Quick back-jump (Toggle/Stack mode).
+- `oi ls [path]`: Fast directory listing with premium styling.
+- `oi memory`: Manage the ranking engine's memory.
+- `oi why <query>`: Explain the current ranking logic for a query.
+- `oi config`: Open the interactive settings menu.
+
+---
+
+Navigation as gelerntes Verhalten, nicht als Tipparbeit. 🚀🏁

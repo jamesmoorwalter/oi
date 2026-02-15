@@ -50,6 +50,8 @@ func NewMenuModel(cfg *Config) menuModel {
 			{label: "Back-Jump Mode", description: "Configure 'oi' (no args) behavior: Stack or Toggle."},
 			{label: "Auto-LS", description: "Automatically list directory contents after jumping."},
 			{label: "Interactive Jump", description: "Show menu for ambiguous matches. (Set OFF for auto-jump)"},
+			{label: "Clear before LS", description: "Clear terminal screen before listing directory contents."},
+			{label: "Default File App", description: "Set the application to open files with (e.g. Antigravity)."},
 		},
 	}
 }
@@ -99,6 +101,15 @@ func (m menuModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				m.config.AutoLS = !m.config.AutoLS
 			case 3:
 				m.config.Interactive = !m.config.Interactive
+			case 4:
+				m.config.ClearBeforeLS = !m.config.ClearBeforeLS
+			case 5:
+				// Toggle "*" app between Antigravity and TextEdit for demo
+				if m.config.FileAssociations["*"] == "Antigravity" {
+					m.config.FileAssociations["*"] = "TextEdit"
+				} else {
+					m.config.FileAssociations["*"] = "Antigravity"
+				}
 			}
 			// Save immediately on toggle
 			_ = m.config.Save()
@@ -152,6 +163,14 @@ func (m menuModel) View() string {
 			} else {
 				status = statusDisabled.String()
 			}
+		case 4:
+			if m.config.ClearBeforeLS {
+				status = statusEnabled.String()
+			} else {
+				status = statusDisabled.String()
+			}
+		case 5:
+			status = lipgloss.NewStyle().Foreground(lipgloss.Color("#7D56F4")).Render(m.config.FileAssociations["*"])
 		}
 
 		// Spacer

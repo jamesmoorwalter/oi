@@ -7,15 +7,17 @@ import (
 )
 
 type Config struct {
-	DefaultCheckpoint string   `json:"defaultCheckpoint"`
-	StackDepth        int      `json:"stackDepth"`
-	TimeWindowMinutes int      `json:"timeWindowMinutes"`
-	LearningEnabled   bool     `json:"learningEnabled"`
-	CreateMissingDirs bool     `json:"createMissingDirs"`
-	AutoLS            bool     `json:"autoLS"`
-	BackJumpMode      string   `json:"backJumpMode"` // "stack", "toggle", "off"
-	Interactive       bool     `json:"interactive"`
-	SearchPaths       []string `json:"searchPaths"`
+	DefaultCheckpoint string            `json:"defaultCheckpoint"`
+	StackDepth        int               `json:"stackDepth"`
+	TimeWindowMinutes int               `json:"timeWindowMinutes"`
+	LearningEnabled   bool              `json:"learningEnabled"`
+	CreateMissingDirs bool              `json:"createMissingDirs"`
+	AutoLS            bool              `json:"autoLS"`
+	BackJumpMode      string            `json:"backJumpMode"` // "stack", "toggle", "off"
+	Interactive       bool              `json:"interactive"`
+	ClearBeforeLS     bool              `json:"clearBeforeLS"`
+	FileAssociations  map[string]string `json:"fileAssociations"` // map[".ext"]"AppName"
+	SearchPaths       []string          `json:"searchPaths"`
 }
 
 func NewDefaultConfig() *Config {
@@ -29,7 +31,14 @@ func NewDefaultConfig() *Config {
 		AutoLS:            true,
 		BackJumpMode:      "stack",
 		Interactive:       false,
-		SearchPaths:       []string{filepath.Join(home, "Developer")}, // sensible default
+		ClearBeforeLS:     false,
+		FileAssociations: map[string]string{
+			".go":  "Antigravity",
+			".md":  "Antigravity",
+			".txt": "TextEdit",
+			"*":    "Antigravity", // General default
+		},
+		SearchPaths: []string{filepath.Join(home, "Developer")}, // sensible default
 	}
 }
 

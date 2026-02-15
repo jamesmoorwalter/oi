@@ -13,6 +13,7 @@ type Match struct {
 	Label        string
 	IsCheckpoint bool
 	IsPrefix     bool
+	IsDir        bool
 }
 
 type Resolver struct {
@@ -68,31 +69,31 @@ func (r *Resolver) Resolve(input string) ([]Match, error) {
 		rootAbs, _ := filepath.Abs(root)
 		dirs, _ := os.ReadDir(rootAbs)
 		for _, d := range dirs {
-			if d.IsDir() {
-				name := d.Name()
-				if strings.Contains(strings.ToLower(name), strings.ToLower(input)) {
-					path := filepath.Join(rootAbs, name)
+			name := d.Name()
+			if strings.Contains(strings.ToLower(name), strings.ToLower(input)) {
+				path := filepath.Join(rootAbs, name)
 
-					// If already found (e.g. as local), don't overwrite with global
-					if _, exists := pathMap[path]; exists {
-						continue
-					}
+				// If already found (e.g. as local), don't overwrite with global
+				if _, exists := pathMap[path]; exists {
+					continue
+				}
 
-					label := name
-					isPrefix := strings.HasPrefix(strings.ToLower(name), strings.ToLower(input))
+				label := name
+				isPrefix := strings.HasPrefix(strings.ToLower(name), strings.ToLower(input))
+				isDir := d.IsDir()
 
-					if isLocal {
-						label = "./" + label
-						localPaths = append(localPaths, path)
-					} else {
-						globalPaths = append(globalPaths, path)
-					}
+				if isLocal {
+					label = "./" + label
+					localPaths = append(localPaths, path)
+				} else {
+					globalPaths = append(globalPaths, path)
+				}
 
-					pathMap[path] = Match{
-						Path:     path,
-						Label:    label,
-						IsPrefix: isPrefix,
-					}
+				pathMap[path] = Match{
+					Path:     path,
+					Label:    label,
+					IsPrefix: isPrefix,
+					IsDir:    isDir,
 				}
 			}
 		}
@@ -120,8 +121,11 @@ func (r *Resolver) Resolve(input string) ([]Match, error) {
 
 		for _, p := range ranked {
 			m := pathMap[p]
-			if m.IsPrefix {
+			if m.IsPrefix && m.IsDir {
 				prefixMatches = append(prefixMatches, m)
+			} else if m.IsPrefix {
+				// Prefix file matches come after prefix dir matches
+				otherMatches = append(otherMatches, m)
 			} else {
 				otherMatches = append(otherMatches, m)
 			}

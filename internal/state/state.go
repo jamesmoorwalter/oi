@@ -4,6 +4,7 @@ import (
 	"database/sql"
 	"os"
 	"path/filepath"
+	"time"
 
 	_ "github.com/mattn/go-sqlite3"
 )
@@ -13,9 +14,14 @@ type Checkpoint struct {
 	Path string
 }
 
+type PathStats struct {
+	Count        int
+	LastAccessed time.Time
+}
+
 type LearningEntry struct {
 	Query string
-	Paths map[string]int // path -> count
+	Paths map[string]PathStats // path -> stats
 }
 
 type State struct {
@@ -61,6 +67,7 @@ func (s *State) initSchema() error {
 			query TEXT NOT NULL,
 			path TEXT NOT NULL,
 			count INTEGER DEFAULT 1,
+			last_accessed DATETIME DEFAULT CURRENT_TIMESTAMP,
 			PRIMARY KEY (query, path)
 		);`,
 	}
@@ -70,6 +77,10 @@ func (s *State) initSchema() error {
 			return err
 		}
 	}
+
+	// Migration: Add last_accessed if it doesn't exist (robustness)
+	_, _ = s.db.Exec(`ALTER TABLE learning ADD COLUMN last_accessed DATETIME DEFAULT CURRENT_TIMESTAMP`)
+
 	return nil
 }
 
@@ -123,33 +134,34 @@ func (s *State) GetCheckpoint(name string) (string, bool) {
 
 func (s *State) RecordLearning(query, path string) error {
 	_, err := s.db.Exec(`
-		INSERT INTO learning (query, path, count) VALUES (?, ?, 1)
-		ON CONFLICT(query, path) DO UPDATE SET count = count + 1
+		INSERT INTO learning (query, path, count, last_accessed) VALUES (?, ?, 1, CURRENT_TIMESTAMP)
+		ON CONFLICT(query, path) DO UPDATE SET count = count + 1, last_accessed = CURRENT_TIMESTAMP
 	`, query, path)
 	return err
 }
 
-func (s *State) GetLearning(query string) (map[string]int, error) {
-	rows, err := s.db.Query(`SELECT path, count FROM learning WHERE query = ?`, query)
+func (s *State) GetLearning(query string) (map[string]PathStats, error) {
+	rows, err := s.db.Query(`SELECT path, count, last_accessed FROM learning WHERE query = ?`, query)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
 
-	res := make(map[string]int)
+	res := make(map[string]PathStats)
 	for rows.Next() {
 		var path string
 		var count int
-		if err := rows.Scan(&path, &count); err != nil {
+		var lastAccessed time.Time
+		if err := rows.Scan(&path, &count, &lastAccessed); err != nil {
 			return nil, err
 		}
-		res[path] = count
+		res[path] = PathStats{Count: count, LastAccessed: lastAccessed}
 	}
 	return res, nil
 }
 
 func (s *State) GetAllLearning() (map[string]LearningEntry, error) {
-	rows, err := s.db.Query(`SELECT query, path, count FROM learning`)
+	rows, err := s.db.Query(`SELECT query, path, count, last_accessed FROM learning`)
 	if err != nil {
 		return nil, err
 	}
@@ -159,15 +171,16 @@ func (s *State) GetAllLearning() (map[string]LearningEntry, error) {
 	for rows.Next() {
 		var query, path string
 		var count int
-		if err := rows.Scan(&query, &path, &count); err != nil {
+		var lastAccessed time.Time
+		if err := rows.Scan(&query, &path, &count, &lastAccessed); err != nil {
 			return nil, err
 		}
 
 		entry, ok := res[query]
 		if !ok {
-			entry = LearningEntry{Query: query, Paths: make(map[string]int)}
+			entry = LearningEntry{Query: query, Paths: make(map[string]PathStats)}
 		}
-		entry.Paths[path] = count
+		entry.Paths[path] = PathStats{Count: count, LastAccessed: lastAccessed}
 		res[query] = entry
 	}
 	return res, nil
@@ -176,4 +189,12 @@ func (s *State) GetAllLearning() (map[string]LearningEntry, error) {
 func (s *State) ResetLearning() error {
 	_, err := s.db.Exec(`DELETE FROM learning`)
 	return err
+}
+
+func (s *State) PruneLearning() (int64, error) {
+	res, err := s.db.Exec(`DELETE FROM learning WHERE count <= 1 AND last_accessed < datetime('now', '-30 days')`)
+	if err != nil {
+		return 0, err
+	}
+	return res.RowsAffected()
 }

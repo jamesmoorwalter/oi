@@ -3,6 +3,7 @@ package learning
 import (
 	"oi/internal/state"
 	"sort"
+	"time"
 )
 
 type Engine struct {
@@ -23,18 +24,34 @@ type Candidate struct {
 }
 
 func (e *Engine) Rank(query string, paths []string) []string {
-	// Ideally we'd do this in SQL, but for now we fetch and sort in memory
-	// to match the existing interface signature efficiently enough for small datasets
-	counts, err := e.state.GetLearning(query)
+	stats, err := e.state.GetLearning(query)
 	if err != nil {
-		return paths // Return unsorted on error
+		return paths
 	}
 
 	candidates := make([]Candidate, len(paths))
+	now := time.Now()
+
 	for i, p := range paths {
+		score := 0
+		if s, ok := stats[p]; ok {
+			// Base score is frequency
+			score = s.Count * 10
+
+			// Recency Bonus
+			diff := now.Sub(s.LastAccessed)
+			if diff < time.Hour {
+				score += 1000 // Massive bonus for very recent
+			} else if diff < 24*time.Hour {
+				score += 500 // Big bonus for today
+			} else if diff < 7*24*time.Hour {
+				score += 100 // Small bonus for this week
+			}
+		}
+
 		candidates[i] = Candidate{
 			Path:  p,
-			Score: counts[p],
+			Score: score,
 		}
 	}
 
