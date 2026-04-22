@@ -18,6 +18,8 @@ type Config struct {
 	ClearBeforeLS     bool              `json:"clearBeforeLS"`
 	FileAssociations  map[string]string `json:"fileAssociations"` // map[".ext"]"AppName"
 	SearchPaths       []string          `json:"searchPaths"`
+	SelectorMode      string            `json:"selector_mode"`
+	AmbiguityThreshold int              `json:"ambiguity_threshold"`
 }
 
 func NewDefaultConfig() *Config {
@@ -39,6 +41,8 @@ func NewDefaultConfig() *Config {
 			"*":    "Antigravity", // General default
 		},
 		SearchPaths: []string{filepath.Join(home, "Developer")}, // sensible default
+		SelectorMode:       "always",
+		AmbiguityThreshold: 200,
 	}
 }
 

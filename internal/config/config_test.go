@@ -23,3 +23,13 @@ func TestConfigSaveLoad(t *testing.T) {
 	// In a real scenario we'd use an interface or env var
 	// For simplicity, we just test Load/Save logic if we could inject path
 }
+
+func TestDefaultConfigSelectorMode(t *testing.T) {
+	cfg := NewDefaultConfig()
+	if cfg.SelectorMode != "always" {
+		t.Errorf("expected SelectorMode 'always', got '%s'", cfg.SelectorMode)
+	}
+	if cfg.AmbiguityThreshold != 200 {
+		t.Errorf("expected AmbiguityThreshold 200, got %d", cfg.AmbiguityThreshold)
+	}
+}
