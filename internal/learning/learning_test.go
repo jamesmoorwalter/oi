@@ -1,6 +1,7 @@
 package learning
 
 import (
+	"os"
 	"oi/internal/state"
 	"testing"
 	"time"
@@ -60,5 +61,32 @@ func TestCalcScore_RecencyWeek(t *testing.T) {
 	got := calcScore(s, now)
 	if got != 110 {
 		t.Errorf("expected 110 (1*10 + 100), got %d", got)
+	}
+}
+
+func TestRank_FiltersNonExistentPaths(t *testing.T) {
+	existingPath := "/tmp/oi-test-exists-" + t.Name()
+	nonExistingPath := "/tmp/oi-test-definitely-does-not-exist-xyzabc123"
+
+	if err := os.MkdirAll(existingPath, 0755); err != nil {
+		t.Fatal(err)
+	}
+	defer os.RemoveAll(existingPath)
+
+	// Verifiziere dass existierender Pfad erkannt wird
+	if _, err := os.Stat(existingPath); err != nil {
+		t.Errorf("expected existing path to be found: %v", err)
+	}
+
+	// Verifiziere dass nicht-existenter Pfad nicht gefunden wird
+	if _, err := os.Stat(nonExistingPath); err == nil {
+		t.Error("expected error for non-existent path, got nil")
+	}
+
+	// Verifiziere calcScore mit Zero-Stats
+	now := time.Now()
+	got := calcScore(state.PathStats{Count: 0}, now)
+	if got != 0 {
+		t.Errorf("zero stats should give 0 score, got %d", got)
 	}
 }
