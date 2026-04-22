@@ -2,6 +2,7 @@ package learning
 
 import (
 	"oi/internal/state"
+	"os"
 	"sort"
 	"time"
 )
@@ -23,43 +24,57 @@ type Candidate struct {
 	Score int
 }
 
+func calcScore(s state.PathStats, now time.Time) int {
+	score := s.Count * 10
+	diff := now.Sub(s.LastAccessed)
+	if diff < time.Hour {
+		score += 1000
+	} else if diff < 24*time.Hour {
+		score += 500
+	} else if diff < 7*24*time.Hour {
+		score += 100
+	}
+	return score
+}
+
+// Score gibt den kombinierten Lern-Score für einen einzelnen Pfad zurück.
+func (e *Engine) Score(query, path string) int {
+	stats, err := e.state.GetLearning(query)
+	if err != nil {
+		return 0
+	}
+	s, ok := stats[path]
+	if !ok {
+		return 0
+	}
+	return calcScore(s, time.Now())
+}
+
 func (e *Engine) Rank(query string, paths []string) []string {
 	stats, err := e.state.GetLearning(query)
 	if err != nil {
 		return paths
 	}
 
-	candidates := make([]Candidate, len(paths))
 	now := time.Now()
+	var candidates []Candidate
 
-	for i, p := range paths {
+	for _, p := range paths {
+		if _, err := os.Stat(p); err != nil {
+			continue
+		}
 		score := 0
 		if s, ok := stats[p]; ok {
-			// Base score is frequency
-			score = s.Count * 10
-
-			// Recency Bonus
-			diff := now.Sub(s.LastAccessed)
-			if diff < time.Hour {
-				score += 1000 // Massive bonus for very recent
-			} else if diff < 24*time.Hour {
-				score += 500 // Big bonus for today
-			} else if diff < 7*24*time.Hour {
-				score += 100 // Small bonus for this week
-			}
+			score = calcScore(s, now)
 		}
-
-		candidates[i] = Candidate{
-			Path:  p,
-			Score: score,
-		}
+		candidates = append(candidates, Candidate{Path: p, Score: score})
 	}
 
 	sort.SliceStable(candidates, func(i, j int) bool {
 		return candidates[i].Score > candidates[j].Score
 	})
 
-	result := make([]string, len(paths))
+	result := make([]string, len(candidates))
 	for i, c := range candidates {
 		result[i] = c.Path
 	}
