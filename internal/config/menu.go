@@ -52,6 +52,8 @@ func NewMenuModel(cfg *Config) menuModel {
 			{label: "Interactive Jump", description: "Show menu for ambiguous matches. (Set OFF for auto-jump)"},
 			{label: "Clear before LS", description: "Clear terminal screen before listing directory contents."},
 			{label: "Default File App", description: "Set the application to open files with (e.g. Antigravity)."},
+			{label: "Selector Mode", description: "always: TUI bei jedem Mehrfachtreffer. smart: nur bei Unentschieden."},
+			{label: "Ambiguity Threshold", description: "Score-Differenz unter der die TUI bei 'smart' erscheint (default: 200)."},
 		},
 	}
 }
@@ -109,6 +111,23 @@ func (m menuModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 					m.config.FileAssociations["*"] = "TextEdit"
 				} else {
 					m.config.FileAssociations["*"] = "Antigravity"
+				}
+			case 6:
+				if m.config.SelectorMode == "always" {
+					m.config.SelectorMode = "smart"
+				} else {
+					m.config.SelectorMode = "always"
+				}
+			case 7:
+				switch m.config.AmbiguityThreshold {
+				case 100:
+					m.config.AmbiguityThreshold = 200
+				case 200:
+					m.config.AmbiguityThreshold = 500
+				case 500:
+					m.config.AmbiguityThreshold = 1000
+				default:
+					m.config.AmbiguityThreshold = 100
 				}
 			}
 			// Save immediately on toggle
@@ -171,6 +190,12 @@ func (m menuModel) View() string {
 			}
 		case 5:
 			status = lipgloss.NewStyle().Foreground(lipgloss.Color("#7D56F4")).Render(m.config.FileAssociations["*"])
+		case 6:
+			status = lipgloss.NewStyle().Foreground(lipgloss.Color("#7D56F4")).Render(m.config.SelectorMode)
+		case 7:
+			status = lipgloss.NewStyle().Foreground(lipgloss.Color("#7D56F4")).Render(
+				fmt.Sprintf("%d", m.config.AmbiguityThreshold),
+			)
 		}
 
 		// Spacer
