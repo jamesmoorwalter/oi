@@ -26,7 +26,7 @@ oi() {
         builtin cd "$_oi_result"
       fi
     elif [[ "$_oi_result" == OPEN:* ]]; then
-      # Format: OPEN:App:Path
+      # Format: OPEN:<app>:<path> — f3- preserves colons in path
       local _oi_app=$(echo "$_oi_result" | /usr/bin/cut -d: -f2)
       local _oi_target=$(echo "$_oi_result" | /usr/bin/cut -d: -f3-)
       /usr/bin/open -a "$_oi_app" "$_oi_target"
