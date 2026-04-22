@@ -14,7 +14,6 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strings"
-	"time"
 )
 
 var Version = "v1"
@@ -187,6 +186,15 @@ func main() {
 			fmt.Fprintf(os.Stderr, "Memory reset\n")
 			return
 		}
+		if len(args) > 1 && args[1] == "prune" {
+			n, err := st.PruneLearning()
+			if err != nil {
+				fmt.Fprintf(os.Stderr, "Error: %v\n", err)
+				os.Exit(1)
+			}
+			fmt.Fprintf(os.Stderr, "Pruned %d entries\n", n)
+			return
+		}
 		stats := learnEngine.GetStats()
 		fmt.Fprintf(os.Stderr, "oi Memory:\n")
 		for query, entry := range stats {
@@ -209,27 +217,12 @@ func main() {
 			return
 		}
 
-		// Re-rank to get scores
-		stats, _ := st.GetLearning(query)
 		fmt.Fprintf(os.Stderr, "Ranking breakdown for '%s':\n", query)
 		for _, m := range matches {
-			score := 0
+			score := learnEngine.Score(query, m.Path)
 			reason := "Fuzzy/Prefix"
-			if s, ok := stats[m.Path]; ok {
-				score = s.Count * 10
-				reason = fmt.Sprintf("Freq(%d)", s.Count)
-
-				diff := time.Since(s.LastAccessed)
-				if diff < time.Hour {
-					score += 1000
-					reason += " + Recency(Hour)"
-				} else if diff < 24*time.Hour {
-					score += 500
-					reason += " + Recency(Today)"
-				} else if diff < 7*24*time.Hour {
-					score += 100
-					reason += " + Recency(Week)"
-				}
+			if score > 0 {
+				reason = fmt.Sprintf("Score(%d)", score)
 			}
 			fmt.Fprintf(os.Stderr, "  %4d | %s (%s)\n", score, m.Path, reason)
 		}
