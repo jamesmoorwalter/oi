@@ -1,10 +1,11 @@
 package learning
 
 import (
-	"oi/internal/state"
 	"os"
 	"sort"
 	"time"
+
+	"oi/internal/state"
 )
 
 type Engine struct {
