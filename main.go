@@ -7,6 +7,7 @@ import (
 	"oi/internal/fastls"
 	"oi/internal/learning"
 	"oi/internal/resolver"
+	"oi/internal/selector"
 	"oi/internal/shell"
 	"oi/internal/stack"
 	"oi/internal/state"
@@ -291,6 +292,22 @@ func main() {
 		}
 
 		selected := matches[0]
+
+		if len(matches) > 1 {
+			showTUI := cfg.SelectorMode == "always"
+			if cfg.SelectorMode == "smart" {
+				topScore := learnEngine.Score(query, matches[0].Path)
+				secondScore := learnEngine.Score(query, matches[1].Path)
+				showTUI = (topScore - secondScore) < cfg.AmbiguityThreshold
+			}
+			if showTUI {
+				chosen, ok := selector.Select(matches, pathResolver, os.Stderr)
+				if !ok {
+					return
+				}
+				selected = *chosen
+			}
+		}
 
 		// Push current dir to stack before jumping (if enabled)
 		if cfg.BackJumpMode != "off" {
