@@ -1,0 +1,12 @@
+
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+secrets.yaml
+.secrets
+.esphome/
+.venv/
+node_modules/
+.DS_Store
